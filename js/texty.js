@@ -6,6 +6,20 @@
 window.TEXTY = {
   aplikace: "Klaudius",
 
+  odemknuti: {
+    nadpis: "Vítej v Klaudiovi",
+    text: "Zadej svůj přístupový kód. Stačí to udělat jednou, tohle zařízení si ho zapamatuje.",
+    popisek: "Přístupový kód",
+    placeholder: "KLAU-XXXX-XXXX",
+    tlacitko: "Odemknout",
+    overuji: "Ověřuju…",
+    neplatny: "Tenhle kód neznám. Zkontroluj, jestli je opsaný přesně.",
+    zruseny: "Tenhle kód už neplatí. Ozvi se tam, kde jsi ho koupila.",
+    sit: "Nepodařilo se spojit. Zkontroluj internet a zkus to znovu.",
+    nenastaveno: "Odemykání ještě není nastavené. Zkus to prosím později.",
+    pomoc: "Kód ti přišel po nákupu. Když ho nemůžeš najít, ozvi se tam, kde jsi Klaudia koupila."
+  },
+
   uvod: {
     nadpis: "Ahoj, já jsem Klaudius",
     text: [
