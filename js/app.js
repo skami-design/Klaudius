@@ -134,6 +134,22 @@
 
   var obrazovky = {};
 
+  obrazovky.odemknuti = function () {
+    var o = T.odemknuti;
+    return '<main class="obrazovka uvod odemknuti">' +
+      '<div class="uvod-postava" aria-hidden="true">K</div>' +
+      "<h1>" + esc(o.nadpis) + "</h1>" +
+      "<p>" + esc(o.text) + "</p>" +
+      '<form class="otazka" data-akce="odemknout" novalidate>' +
+      '<label class="popisek" for="kod">' + esc(o.popisek) + "</label>" +
+      '<input id="kod" name="kod" type="text" class="pole pole-kod" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" inputmode="text" placeholder="' + esc(o.placeholder) + '" value="' + esc(ui.kod || "") + '">' +
+      '<p class="chyba-text" id="chyba-kodu" role="alert">' + esc(ui.chybaKodu || "") + "</p>" +
+      '<button type="submit" class="tlacitko velke">' + esc(o.tlacitko) + "</button>" +
+      "</form>" +
+      '<p class="jemne">' + esc(o.pomoc) + "</p>" +
+      "</main>";
+  };
+
   obrazovky.uvod = function () {
     var u = T.uvod;
     return '<main class="obrazovka uvod">' +
@@ -587,7 +603,9 @@
     e.preventDefault();
     var f = e.target;
     var akce = f.getAttribute("data-akce");
-    if (akce === "pridat-polozku") {
+    if (akce === "odemknout") {
+      odemknout(f);
+    } else if (akce === "pridat-polozku") {
       var t = f.elements.text.value.trim();
       if (!t) return;
       var seznam = f.getAttribute("data-seznam");
@@ -788,10 +806,79 @@
     cteni.readAsText(soubor);
   }
 
+  /* ---------- Odemknutí ---------- */
+
+  function jeLokalne() {
+    return /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === "file:";
+  }
+
+  // Vrací "ok", "neplatny", "zruseny", "nenastaveno", "chybi-api" nebo "sit".
+  function overitKod(kod) {
+    return fetch("/api/unlock", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kod: kod })
+    }).then(function (r) {
+      if (r.status === 404 || r.status === 405 || r.status === 501) return "chybi-api";
+      return r.json().then(function (j) {
+        if (j && j.ok) return "ok";
+        return (j && j.duvod) || "neplatny";
+      }, function () { return r.ok ? "ok" : "sit"; });
+    }, function () { return "sit"; });
+  }
+
+  function odemknout(form) {
+    var o = T.odemknuti;
+    var kod = form.elements.kod.value.trim();
+    ui.kod = kod;
+    var tl = form.querySelector("button");
+    var chyba = form.querySelector("#chyba-kodu");
+    if (!kod) { chyba.textContent = o.neplatny; form.elements.kod.focus(); return; }
+    tl.disabled = true;
+    tl.textContent = o.overuji;
+    chyba.textContent = "";
+    overitKod(kod).then(function (vysledek) {
+      // Při vývoji na vlastním počítači funkce /api neběží, tak pustíme dál.
+      if (vysledek === "ok" || (vysledek === "chybi-api" && jeLokalne())) {
+        D.ulozitPristup({ kod: kod.toUpperCase(), overeno: new Date().toISOString() });
+        ui.kod = ""; ui.chybaKodu = "";
+        location.hash = stav.uvodVideny ? "#/prehled" : "#/uvod";
+        vykreslit();
+        return;
+      }
+      ui.chybaKodu = o[vysledek] || (vysledek === "chybi-api" ? o.nenastaveno : o.neplatny);
+      tl.disabled = false;
+      tl.textContent = o.tlacitko;
+      chyba.textContent = ui.chybaKodu;
+      form.elements.kod.focus();
+    });
+  }
+
+  // Jednou denně, když je internet, ověří uložený kód znovu. Zrušený kód aplikaci zamkne.
+  // Bez internetu aplikace normálně funguje dál.
+  function preoveritPristup() {
+    var p = D.pristup();
+    if (!p || !p.kod || !navigator.onLine) return;
+    var den = 24 * 60 * 60 * 1000;
+    if (p.overeno && Date.now() - new Date(p.overeno).getTime() < den) return;
+    overitKod(p.kod).then(function (vysledek) {
+      if (vysledek === "ok") {
+        p.overeno = new Date().toISOString();
+        D.ulozitPristup(p);
+      } else if (vysledek === "zruseny" || vysledek === "neplatny") {
+        D.ulozitPristup(null);
+        ui.chybaKodu = T.odemknuti[vysledek];
+        vykreslit();
+      }
+    });
+  }
+
   /* ---------- Směrování ---------- */
 
   function aktualniTrasa() {
     var t = (location.hash || "").replace(/^#\/?/, "");
+    if (!D.pristup()) return "odemknuti";
+    if (t === "odemknuti") return stav.uvodVideny ? "prehled" : "uvod";
     if (!stav.uvodVideny && t !== "uvod" && t !== "zaloha") return "uvod";
     return obrazovky[t] ? t : "prehled";
   }
@@ -815,4 +902,5 @@
 
   window.addEventListener("hashchange", vykreslit);
   vykreslit();
+  preoveritPristup();
 })();

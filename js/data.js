@@ -98,7 +98,21 @@
     o[casti[casti.length - 1]] = hodnota;
   }
 
+  // Přístup je uložený zvlášť, aby ho nesmazalo smazání dat ani nahrání zálohy.
+  var KLIC_PRISTUP = "klaudius:pristup";
+  function pristup() {
+    try { return JSON.parse(window.localStorage.getItem(KLIC_PRISTUP)) || null; } catch (e) { return null; }
+  }
+  function ulozitPristup(p) {
+    try {
+      if (p) window.localStorage.setItem(KLIC_PRISTUP, JSON.stringify(p));
+      else window.localStorage.removeItem(KLIC_PRISTUP);
+    } catch (e) {}
+  }
+
   window.Data = {
+    pristup: pristup,
+    ulozitPristup: ulozitPristup,
     nacist: nacist,
     ulozit: ulozit,
     smazat: smazat,

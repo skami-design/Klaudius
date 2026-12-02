@@ -297,3 +297,8 @@ input[type="file"].pole { background: transparent; border-style: dashed; }
 @media (prefers-reduced-motion: reduce) {
   .oznameni { transition: none; }
 }
+
+/* ---------- Odemknutí ---------- */
+.pole-kod { font-size: 1.25rem; letter-spacing: .08em; text-transform: uppercase; text-align: center; }
+.pole-kod::placeholder { letter-spacing: .08em; }
+.chyba-text { color: var(--chyba); min-height: 1.5em; margin: 8px 0 0; font-size: .95rem; }
